@@ -6,7 +6,7 @@ class IPC::Nosh;
 
 use v5.40;
 
-our $VERSION = "0.01_04";
+our $VERSION = "0.01_05";
 
 use parent 'Exporter';
 use vars '@EXPORT';
@@ -17,7 +17,6 @@ use Const::Fast;
 use IPC::Run3;
 use IPC::Nosh::Mux;
 use IO::Handle::Common;
-use Syntax::Keyword::Try;
 use Syntax::Keyword::Dynamically;
 
 const our @run_cb_global_allow => qw(success ipcfail error fail nonzero exit);
@@ -106,8 +105,7 @@ method $run ($cmd) {
     }
     catch ($e) {
         error($e);
-        $status = 500;
-        dmsg $self;
+        $status //= $? // 1;
     }
 
     # Success
