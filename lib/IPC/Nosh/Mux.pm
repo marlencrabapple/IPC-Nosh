@@ -7,6 +7,8 @@ class IPC::Nosh::Mux;
 use utf8;
 use v5.44;
 
+
+
 use Encode qw'encode decode';
 use Unicode::UTF8;
 use List::Util qw'any none first all';
@@ -14,7 +16,9 @@ use Const::Fast;
 use Stream::Buffered;
 use IO::Handle::Common;
 use IO::Handle::Common::Handle;
+const our $DEFAULT_LAYER => 'encoding(UTF-8)';
 
+use open ':std', IO => $DEFAULT_LAYER;
 const our @CB_GLOBAL_ALLOW => qw'line eof';
 
 const our %MUX_DEFAULT => (
@@ -28,17 +32,12 @@ field @array;
 
 field $nosh      : param(self);
 field $charset   : param = 'UTF-8';
-field $fileno    : reader(fd) //= *STDOUT;
+field $fileno    : reader(fd) //= $MUX_DEFAULT{fd};
 field $mode      : param : reader //= $MUX_DEFAULT{mode};
 field $autochomp : param : reader //= undef;
 field $autoflush : param : reader //= undef;
 
 field $buff : reader //= undef;
-
-field $default_handle = IO::Handle::Common::Handle->new(
-    fd   => $MUX_DEFAULT{fd},
-    mode => $MUX_DEFAULT{mode}
-);
 
 field $handle : reader = [];
 field $callback : accessor(on) //= {};
@@ -54,7 +53,9 @@ ADJUST : params (:$fn //= undef, :$fh //= undef, :$fd //= undef) {
 
     foreach my $to_handle ( $fn, $fh, $fd ) {
         if ($fn) {
-            push @$handle,
+
+            IO::Handle::Common->()=
+            push @$handle, path($fn)->openrw_
               IO::Handle::Common::Handle->new(
                 fn => $fn,
                 %handleopt
@@ -80,13 +81,13 @@ ADJUST : params (:$fn //= undef, :$fh //= undef, :$fd //= undef) {
         }
         elsif ($fd) {
             push @$handle,
-              IO::Handle::Common::Handle->new( fd => $fd, %handleopt );
+              IO::Handle->new_from_fd( fd => $fd, %handleopt );
         }
         else {
             $buff = Stream::Buffered->new();
 
             push @$handle,
-              IO::Handle::Common::Handle->new(
+              IO::Handle->new(
                 fh => $buff->rewind,
                 %handleopt
               );
@@ -126,13 +127,23 @@ ADJUST {
         @$handle
       )
     {
-        push @$handle, $default_handle;
+        push @$handle, __CLASS__->default_handle;
     }
 
 }
 
 method mux_default_args : common {
     %MUX_DEFAULT;
+}
+
+method default_handle : common {
+
+    # field $default_handle = IO::Handle::Common::Handle->new(
+    #     fd   => $MUX_DEFAULT{fd},
+    #     mode => $MUX_DEFAULT{mode}
+    #);
+
+    IO::Handle->new_from_fd( fileno( $MUX_DEFAULT{fd} ), $MUX_DEFAULT{mode} );
 }
 
 method on_line ( $line, $line_no = undef ) {
