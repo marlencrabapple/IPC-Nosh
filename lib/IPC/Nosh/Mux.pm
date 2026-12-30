@@ -7,8 +7,6 @@ class IPC::Nosh::Mux;
 use utf8;
 use v5.44;
 
-
-
 use Encode qw'encode decode';
 use Unicode::UTF8;
 use List::Util qw'any none first all';
@@ -54,8 +52,7 @@ ADJUST : params (:$fn //= undef, :$fh //= undef, :$fd //= undef) {
     foreach my $to_handle ( $fn, $fh, $fd ) {
         if ($fn) {
 
-            IO::Handle::Common->()=
-            push @$handle, path($fn)->openrw_
+            push @$handle,
               IO::Handle::Common::Handle->new(
                 fn => $fn,
                 %handleopt
@@ -81,13 +78,13 @@ ADJUST : params (:$fn //= undef, :$fh //= undef, :$fd //= undef) {
         }
         elsif ($fd) {
             push @$handle,
-              IO::Handle->new_from_fd( fd => $fd, %handleopt );
+              IO::Handle::Common::Handle->new( fd => $fd, %handleopt );
         }
         else {
             $buff = Stream::Buffered->new();
 
             push @$handle,
-              IO::Handle->new(
+              IO::Handle::Common::Handle->new(
                 fh => $buff->rewind,
                 %handleopt
               );
